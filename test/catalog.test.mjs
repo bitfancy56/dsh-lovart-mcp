@@ -68,16 +68,29 @@ test('filterToolList hides disabled tools from tools/list', () => {
 })
 
 test('switch board groups tools and models with totals', () => {
-  const board = switchBoard(MODELS, applyToggle(emptyDisabled(), { groupId: 'tool:projects' }))
-  const toolGroup = board.groups.find((group) => group.id === 'tool:projects')
-  assert.equal(toolGroup.kind, 'tool')
-  assert.equal(toolGroup.disabled, true)
-  assert.deepEqual(toolGroup.items.map((item) => item.id), ['create_project', 'rename_project', 'list_projects'])
-  const vendors = board.groups.filter((group) => group.kind === 'model').map((group) => group.id).sort()
-  assert.deepEqual(vendors, ['model:openai', 'model:seedance', 'model:vertex'])
-  assert.equal(board.totals.tools, 18)
+  const board = switchBoard(MODELS, applyToggle(emptyDisabled(), { groupId: 'tool:editing' }))
+  const toolGroups = board.groups.filter((group) => group.kind === 'tool').map((group) => group.id)
+  assert.deepEqual(toolGroups, ['tool:generation', 'tool:editing'])
+  const editing = board.groups.find((group) => group.id === 'tool:editing')
+  assert.equal(editing.disabled, true)
+  assert.deepEqual(editing.items.map((item) => item.id), ['edit_image', 'separate_layers', 'vectorize', 'upscale', 'remove_video_background'])
+  const categories = board.groups.filter((group) => group.kind === 'model').map((group) => group.id).sort()
+  assert.deepEqual(categories, ['model:image', 'model:video'])
+  const image = board.groups.find((group) => group.id === 'model:image')
+  assert.deepEqual(image.items.map((item) => item.id), ['openai/gpt-image-2', 'vertex/nano-banana-2'])
+  assert.equal(board.totals.tools, 7)
   assert.equal(board.totals.models, 3)
-  assert.equal(board.totals.disabledItems, 3)
+  assert.equal(board.totals.disabledItems, 5)
+})
+
+test('a model category switch turns off every model in it', () => {
+  const state = applyToggle(emptyDisabled(), { groupId: 'model:image' })
+  assert.equal(isModelDisabled('vertex/nano-banana-2', state, 'image'), true)
+  assert.equal(isModelDisabled('seedance/seedance-2-0', state, 'video'), false)
+  const board = switchBoard(MODELS, state)
+  const image = board.groups.find((group) => group.id === 'model:image')
+  assert.equal(image.disabled, true)
+  assert.equal(image.items.every((item) => item.disabled), true)
 })
 
 function postJson(route, url, payload) {
@@ -134,7 +147,7 @@ test('panel exposes the switch board and toggles it', async () => {
   })
   assert.equal(read.status, 200)
   const initial = JSON.parse(read.body)
-  assert.equal(initial.groups.length, 11)
+  assert.equal(initial.groups.length, 4)
 
   const toggled = await postJson(route, `${PANEL_API}/switches`, { groupId: 'tool:editing' })
   assert.equal(toggled.status, 200)
