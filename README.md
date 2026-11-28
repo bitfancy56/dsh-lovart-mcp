@@ -71,6 +71,8 @@ dsh plugin install dsh-lovart-mcp
 | Seedance 2.0 Fast 5 秒 720p | 70 |
 | Seedance 2.0 5 秒 720p / 1080p | 90 / 250 |
 | Seedance 2.5 Flash 5 秒 720p（含音频） | 101 |
+| Hailuo 02 6 秒 768P（文生视频） | 12 |
+| Vidu Q1 5 秒 1080p（参考图生视频，需 `images`） | 28 |
 | 放大 / 矢量化 / 分层 / 改图 | 4 / 9 / 5 / 17 |
 
 按 Pro 月付折算，1 积分约 $0.0082。其他模型的价格 Lovart 没有公开，插件会在花分前把估算和「需要确认」一起给你。

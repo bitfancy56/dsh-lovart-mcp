@@ -35,3 +35,21 @@ test('video quotes keep their kind and measured resolution prices', () => {
     assert.equal(priced.kind, 'video', model)
   }
 })
+
+test('per second models price any duration and match their enum casing', () => {
+  const hailuo = quote({ kind: 'video', model: 'minimax/minimax-hailuo-02', resolution: '768P', duration: '6' })
+  assert.equal(hailuo.credits, 12, 'Hailuo 02 6s 768P measured 12')
+  assert.equal(hailuo.measured, true)
+  assert.equal(hailuo.seconds, 6)
+
+  const hailuoDefault = quote({ kind: 'video', model: 'minimax/minimax-hailuo-02', duration: '6' })
+  assert.equal(hailuoDefault.credits, 12, 'defaults to the model resolution')
+
+  const hailuo10 = quote({ kind: 'video', model: 'minimax/minimax-hailuo-02', resolution: '768p', duration: '10' })
+  assert.equal(hailuo10.credits, 20, 'lowercase resolution still matches the enum key')
+
+  const vidu = quote({ kind: 'video', model: 'vidu/vidu-q1', duration: '5' })
+  assert.equal(vidu.credits, 28, 'Vidu Q1 5s 1080p measured 28')
+  assert.equal(vidu.measured, true)
+  assert.equal(vidu.needsConfirmation, false, 'under the confirmation threshold')
+})
