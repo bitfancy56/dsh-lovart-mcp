@@ -1,5 +1,5 @@
-url: https://github.com/wair5/dsh-lovart-mcp
-name: wair5/dsh-lovart-mcp
+url: https://github.com/bitfancy56/dsh-lovart-mcp
+name: bitfancy56/dsh-lovart-mcp
 category: tools
 description:
   en: Lovart MCP over native OAuth for DSH, with per-account servers and cost quoting.
