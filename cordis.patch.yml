@@ -3,6 +3,10 @@
       name: dsh-lovart-mcp
       config:
         proxy: ''
+        disabled:
+          tools: []
+          models: []
+          groups: []
         accounts:
           - id: a
             label: Lovart A

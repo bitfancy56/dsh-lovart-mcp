@@ -409,6 +409,119 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function SwitchBoardBox() {
+      const [board, setBoard] = React.useState(null)
+      const [busyId, setBusyId] = React.useState('')
+      const [error, setError] = React.useState('')
+      React.useEffect(() => {
+        let alive = true
+        fetch(`${API}/switches`, { headers: { accept: 'application/json' } })
+          .then((response) => response.json())
+          .then((body) => { if (alive) setBoard(body) })
+          .catch((failure) => { if (alive) setError(String((failure && failure.message) || failure)) })
+        return () => { alive = false }
+      }, [])
+      const toggle = async (payload) => {
+        const key = payload.groupId || payload.id || ''
+        setBusyId(key)
+        try {
+          const response = await fetch(`${API}/switches`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          const body = await response.json().catch(() => ({}))
+          if (!response.ok) {
+            setError(body.error || `切换失败（${response.status}）`)
+            return
+          }
+          setError('')
+          if (body.board) setBoard(body.board)
+          else if (body.board === undefined) setBoard((current) => current)
+        } catch (failure) {
+          setError(String((failure && failure.message) || failure))
+        } finally {
+          setBusyId('')
+        }
+      }
+      if (board === null) {
+        return h('div', { style: { fontSize: '12px', opacity: 0.6 } }, error || '模型与能力加载中…')
+      }
+      const chip = (item) => h('button', {
+        key: `${item.kind}:${item.id}`,
+        type: 'button',
+        title: item.detail || item.label,
+        disabled: busyId !== '' && busyId !== item.id,
+        onClick: () => toggle({ id: item.id, kind: item.kind }),
+        style: {
+          font: 'inherit',
+          fontSize: '11px',
+          lineHeight: '18px',
+          padding: '1px 7px',
+          borderRadius: '999px',
+          cursor: 'pointer',
+          border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+          background: item.disabled ? 'rgba(127,127,127,.10)' : 'transparent',
+          color: item.disabled ? 'var(--dsw-alias-text-secondary, #888)' : 'inherit',
+          textDecoration: item.disabled ? 'line-through' : 'none',
+          opacity: busyId === item.id ? 0.5 : 1,
+        },
+      }, item.label)
+      const groupRow = (group) => h('div', {
+        key: group.id,
+        style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '6px 0' },
+      },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+          h('button', {
+            type: 'button',
+            disabled: busyId !== '' && busyId !== group.id,
+            onClick: () => toggle({ groupId: group.id }),
+            style: {
+              font: 'inherit',
+              fontSize: '11px',
+              lineHeight: '18px',
+              padding: '1px 8px',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+              background: group.disabled ? 'rgba(127,127,127,.10)' : 'transparent',
+              color: 'inherit',
+            },
+          }, group.disabled ? `启用「${group.label}」整组` : `关闭「${group.label}」整组`),
+          h('span', { style: { fontSize: '11px', opacity: 0.55 } },
+            `${group.kind === 'tool' ? '能力' : '模型'} · ${group.items.length} 项`),
+        ),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '5px' } }, group.items.map(chip)),
+      )
+      const toolGroups = board.groups.filter((group) => group.kind === 'tool')
+      const modelGroups = board.groups.filter((group) => group.kind === 'model')
+      return h('div', {
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '4px',
+          border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+          borderRadius: '10px',
+          padding: '10px 12px',
+        },
+      },
+        h('div', { style: { fontSize: '13px', fontWeight: 600 } }, '模型与能力'),
+        h('div', { style: { fontSize: '11px', opacity: 0.65 } },
+          '点名字可单独开关，点「关闭整组」可一次关掉一组。关闭后对应的 MCP 工具会从 DSH 里消失，模型也不能被用于生成。'),
+        error ? note(error, 'danger') : null,
+        h('div', { style: { display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11px', opacity: 0.6 } },
+          h('span', null, `能力 ${board.totals.tools} 项 · 已关 ${board.totals.disabledItems}`),
+          h('span', null, `模型 ${board.totals.models} 项 · 组 ${board.totals.disabledGroups}`),
+        ),
+        h('div', { style: { fontSize: '12px', fontWeight: 600, marginTop: '4px' } }, '能力'),
+        toolGroups.map(groupRow),
+        h('div', { style: { fontSize: '12px', fontWeight: 600, marginTop: '4px' } }, '模型'),
+        modelGroups.length === 0
+          ? h('div', { style: { fontSize: '11px', opacity: 0.6 } }, '先登录一个账号，模型列表才能拉取。')
+          : modelGroups.map(groupRow),
+      )
+    }
+
     function Panel() {
       const { data, busy, action, load, login, addAccount, removeAccount, exportAccount, importBundle, exportState, importStateText, saveProxy } = useStatus()
       const [proxyDraft, setProxyDraft] = React.useState(null)
@@ -454,6 +567,7 @@ window.__ModuleLoader__.load({
             })),
         ),
         h(AddAccountBox, { onAdd: addAccount, busy }),
+        h(SwitchBoardBox, null),
         action && action.kind === 'add'
           ? note(`已新增账号 ${action.id}（${action.label}）${action.saved ? '，并写入插件配置' : '，仅本次会话有效'}。点上面的「登录」去授权。`)
           : null,

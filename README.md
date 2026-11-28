@@ -33,10 +33,20 @@ dsh plugin install dsh-lovart-mcp
 | 看项目、模型权限、任务与素材记录 | `lovart_account` |
 | 添加 / 移除账号 | 面板的「新增账号」与卡片上的「移除」，或 `lovart_add_account` / `lovart_remove_account` |
 | 设置代理 | `lovart_set_proxy` |
+| 开关模型与能力 | 面板的「模型与能力」，或 `lovart_switch` / `lovart_switches` |
 | 导出 / 导入登录 | 面板按钮，或 `lovart_export_credential` / `lovart_import_credential` |
 | 导出 / 导入任务与素材记录 | 面板按钮，或 `lovart_export_state` / `lovart_import_state` |
 
 提交生成前会先给出积分报价，确认后才执行。
+
+## 模型与能力
+
+面板底部有一块「模型与能力」：能力按生成、编辑、素材、项目、任务、模型目录、账户、评估分组，模型按厂商（openai、vertex、seedance……）分组。
+
+- 点组里的名字 = 单独开关这一项
+- 点「关闭整组」= 一次关掉整组
+
+关掉的能力会从 DSH 的工具列表里消失（连 `mcp__lovart-a__*` 这样的原始工具也没有了），关掉的模型不能用于生成。所有开关都写进插件配置，重启后保留。也可以用 `lovart_switch` 切换、`lovart_switches` 查看当前状态。
 
 ## 网络
 
