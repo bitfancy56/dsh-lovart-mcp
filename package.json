@@ -1,0 +1,44 @@
+{
+  "name": "dsh-lovart-mcp",
+  "version": "0.12.2",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "description": "在 DeepSeek Harness 里使用 Lovart：多账号登录、账号面板，以及生成前的积分报价。",
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "lovart",
+    "mcp",
+    "oauth"
+  ],
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "files": [
+    "lib",
+    "client.js",
+    "assets",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.0 <0.3.0-0"
+  }
+}

@@ -1,0 +1,10 @@
+- insert:
+    - id: lovart-mcp
+      name: dsh-lovart-mcp
+      config:
+        proxy: ''
+        accounts:
+          - id: a
+            label: Lovart A
+          - id: b
+            label: Lovart B

@@ -1,0 +1,4 @@
+node_modules/
+*.tgz
+.npm-auth/
+.DS_Store
