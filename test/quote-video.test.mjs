@@ -21,4 +21,17 @@ test('video quotes keep their kind and measured resolution prices', () => {
   assert.equal(unknown.credits, null)
   assert.equal(unknown.resolution, '1080p')
   assert.equal(unknown.needsConfirmation, true)
+
+  for (const [model, credits] of [
+    ['seedance/seedance-2-0-fast', 70],
+    ['seedance/seedance-2-0-mini', 50],
+    ['seedance/seedance-2-5-flash', 101],
+    ['kling/kling-v4-flash', 45],
+    ['wan/wan-2-5-preview', 25],
+  ]) {
+    const priced = quote({ kind: 'video', model, resolution: '720p', duration: '5' })
+    assert.equal(priced.credits, credits, model)
+    assert.equal(priced.measured, true, model)
+    assert.equal(priced.kind, 'video', model)
+  }
 })
