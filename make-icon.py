@@ -36,12 +36,16 @@ canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
 canvas.paste(art, ((size - art.size[0]) // 2, (size - art.size[1]) // 2), art)
 
 # Round the outer corners so the icon reads well on both light and dark chrome.
-target = 512
+# DSH rejects icon files above 256 KiB, so keep the shipped size modest.
+target = 384
 canvas = canvas.resize((target, target), Image.LANCZOS)
 rounded = Image.new("L", (target, target), 0)
 # Sit the clip edge slightly inside the artwork's own rounded edge so the
-# generator's pale rim falls outside the mask.
-ImageDraw.Draw(rounded).rounded_rectangle((12, 12, target - 13, target - 13), radius=100, fill=255)
+# generator's pale rim falls outside the mask (values tuned at 512px).
+inset_edge = round(12 * target / 512)
+radius = round(100 * target / 512)
+ImageDraw.Draw(rounded).rounded_rectangle(
+    (inset_edge, inset_edge, target - 1 - inset_edge, target - 1 - inset_edge), radius=radius, fill=255)
 canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L", (target, target), 0), rounded))
 
 canvas.save(OUT, "PNG", optimize=True)
