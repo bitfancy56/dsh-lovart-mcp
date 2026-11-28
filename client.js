@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const API = '/lovart-panel/api'
+    const API = '/lovart-panel-v1/api'
 
     const cardStyle = {
       border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.25))',
