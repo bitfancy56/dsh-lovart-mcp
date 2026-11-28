@@ -447,6 +447,22 @@ window.__ModuleLoader__.load({
       if (board === null) {
         return h('div', { style: { fontSize: '12px', opacity: 0.6 } }, error || '模型与能力加载中…')
       }
+      if (!board || !Array.isArray(board.groups)) {
+        return h('div', {
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+            border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+            borderRadius: '10px',
+            padding: '10px 12px',
+          },
+        },
+          h('div', { style: { fontSize: '13px', fontWeight: 600 } }, '模型与能力'),
+          note(error || board.error || '开关看板没拿到数据，刷新页面再试；账号卡片不受影响。', 'danger'),
+        )
+      }
+      const totals = board.totals || { tools: 0, models: 0, disabledItems: 0, disabledGroups: 0 }
       const chip = (item) => h('button', {
         key: `${item.kind}:${item.id}`,
         type: 'button',
@@ -510,8 +526,8 @@ window.__ModuleLoader__.load({
           '点名字可单独开关，点「关闭整组」可一次关掉一组。关闭后对应的 MCP 工具会从 DSH 里消失，模型也不能被用于生成。'),
         error ? note(error, 'danger') : null,
         h('div', { style: { display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11px', opacity: 0.6 } },
-          h('span', null, `能力 ${board.totals.tools} 项 · 已关 ${board.totals.disabledItems}`),
-          h('span', null, `模型 ${board.totals.models} 项 · 组 ${board.totals.disabledGroups}`),
+          h('span', null, `能力 ${totals.tools} 项 · 已关 ${totals.disabledItems}`),
+          h('span', null, `模型 ${totals.models} 项 · 组 ${totals.disabledGroups}`),
         ),
         h('div', { style: { fontSize: '12px', fontWeight: 600, marginTop: '4px' } }, '能力'),
         toolGroups.map(groupRow),

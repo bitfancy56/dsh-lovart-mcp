@@ -26,6 +26,7 @@ dsh plugin install dsh-lovart-mcp
 | 想做的事 | 工具 |
 |---|---|
 | 生成图片或视频 | `lovart_generate` |
+| 取回产物（图片 / 视频 URL） | `lovart_task` |
 | 先看会用多少积分 | `lovart_quote` |
 | 查支持的模型 | `lovart_catalog` |
 | 改图、放大、抠图、分层、上传、查任务、管项目 | `lovart_tool` |
@@ -38,6 +39,23 @@ dsh plugin install dsh-lovart-mcp
 | 导出 / 导入任务与素材记录 | 面板按钮，或 `lovart_export_state` / `lovart_import_state` |
 
 提交生成前会先给出积分报价，确认后才执行。
+
+## 生成模式
+
+`lovart_generate` 会自己判断模式，返回里的 `mode` 会告诉你用的是哪一种：
+
+| 模式 | 怎么触发 | 说明 |
+| --- | --- | --- |
+| 文生图 | 只给 prompt | 默认 1K Relax 模型，通常 0 积分 |
+| 参考图生图 | `ref_images` | 传 `count` 可以一次出多张 |
+| 文生视频 | prompt + `duration` | 视频模型多为会员专属，先用 `lovart_quote` 看积分 |
+| 首帧生视频 | `first_frame` | 首帧用 Lovart 托管的 URL |
+| 首尾帧生视频 | `first_frame` + `last_frame` | 只在支持首尾帧的模型上有效 |
+| 参考图 / 参考视频生视频 | `ref_images` / `ref_video` | 参考视频用于跟随运动 |
+
+**参考图必须由 Lovart 托管。** 本地截图、关键帧先 `lovart_tool(tool:"upload_asset")` 上传，拿到 URL 再传进来；直接传外部链接会被网关以 `InvalidParameter.FormatUnsupported` 拒绝。插件会对非 lovart.ai 的链接给出提示。
+
+生成是异步的：`lovart_generate` 只负责提交，返回 `task_ids`。要产物就再调 `lovart_task(task_ids: "...", wait: "true")`，它会轮询到完成，并把最终的图片或视频 URL 直接给你。传 `project_id` 可以把结果放进已有项目。
 
 ## 模型与能力
 
