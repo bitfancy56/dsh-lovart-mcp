@@ -89,3 +89,89 @@ test('unknown routes and wrong methods are refused', async () => {
   const loginGet = await call(route, { url: `${PANEL_API}/login` })
   assert.equal(loginGet.status, 404)
 })
+
+function harnessWithAccounts({ accounts, store, addAccount, removeAccount }) {
+  const routes = []
+  const ctx = {
+    get(name) {
+      if (name === 'webServer') return { register: (route) => { routes.push(route); return () => {} } }
+      return undefined
+    },
+  }
+  registerPanel(ctx, {
+    accounts,
+    credentials: fakeCredentials(store),
+    login: async (account) => `https://example.invalid/authorize?account=${account.id}`,
+    addAccount,
+    removeAccount,
+  })
+  return routes[0]
+}
+
+function postJson(route, url, body) {
+  return new Promise((resolve) => {
+    const listeners = {}
+    const req = {
+      method: 'POST',
+      url,
+      headers: { 'content-type': 'application/json' },
+      on(event, handler) {
+        listeners[event] = [...(listeners[event] ?? []), handler]
+        return req
+      },
+      destroy() {},
+    }
+    const res = {
+      statusCode: 0,
+      headers: {},
+      writeHead(status, headers) { this.statusCode = status; this.headers = headers ?? {} },
+      end(text) { resolve({ status: this.statusCode, headers: this.headers, body: text ?? '' }) },
+    }
+    setTimeout(() => {
+      const payload = Buffer.from(JSON.stringify(body))
+      for (const handler of listeners.data ?? []) handler(payload)
+      for (const handler of listeners.end ?? []) handler()
+    }, 0)
+    void route.handler(req, res)
+  })
+}
+
+test('the panel can add and remove accounts through its callbacks', async () => {
+  const added = []
+  const removed = []
+  const route = harnessWithAccounts({
+    accounts,
+    store: new Map(),
+    addAccount: async (id, label) => {
+      added.push([id, label])
+      return { account: { id: id.toLowerCase(), label: label || `Lovart ${id.toUpperCase()}` }, persisted: true }
+    },
+    removeAccount: async (id) => {
+      removed.push(id)
+      return { account: { id }, persisted: true }
+    },
+  })
+  const add = await postJson(route, `${PANEL_API}/accounts/add`, { account: 'c', label: 'Lovart C' })
+  assert.equal(add.status, 200)
+  assert.deepEqual(JSON.parse(add.body), { ok: true, id: 'c', label: 'Lovart C', saved: true })
+  assert.deepEqual(added, [['c', 'Lovart C']])
+
+  const removedResponse = await call(route, { method: 'POST', url: `${PANEL_API}/accounts/remove?account=b` })
+  assert.equal(removedResponse.status, 200)
+  assert.deepEqual(removed, ['b'])
+})
+
+test('adding an account reports a rejection and a missing id is refused', async () => {
+  const route = harnessWithAccounts({
+    accounts,
+    store: new Map(),
+    addAccount: async () => { throw new Error('Account "a" already exists.') },
+    removeAccount: async () => ({ account: { id: 'a' }, persisted: true }),
+  })
+  const duplicate = await postJson(route, `${PANEL_API}/accounts/add`, { account: 'a' })
+  assert.equal(duplicate.status, 400)
+  assert.match(JSON.parse(duplicate.body).error, /already exists/)
+
+  const missing = await postJson(route, `${PANEL_API}/accounts/add`, {})
+  assert.equal(missing.status, 400)
+})

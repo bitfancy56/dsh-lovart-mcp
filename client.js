@@ -153,6 +153,46 @@ window.__ModuleLoader__.load({
           setBusy('')
         }
       }
+      const addAccount = async (id, label) => {
+        setBusy('add')
+        try {
+          const response = await fetch(`${API}/accounts/add`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ account: id, label }),
+          })
+          const body = await response.json().catch(() => ({}))
+          if (!response.ok) {
+            fail(body.error || `add failed (${response.status})`)
+            return false
+          }
+          setAction({ kind: 'add', id: body.id, label: body.label, saved: body.saved })
+          await load()
+          return true
+        } catch (error) {
+          fail(String((error && error.message) || error))
+          return false
+        } finally {
+          setBusy('')
+        }
+      }
+      const removeAccount = async (id) => {
+        setBusy(`remove:${id}`)
+        try {
+          const response = await fetch(`${API}/accounts/remove?account=${encodeURIComponent(id)}`, { method: 'POST' })
+          const body = await response.json().catch(() => ({}))
+          if (!response.ok) {
+            fail(body.error || `remove failed (${response.status})`)
+            return
+          }
+          setAction({ kind: 'remove', id: body.id, saved: body.saved })
+          await load()
+        } catch (error) {
+          fail(String((error && error.message) || error))
+        } finally {
+          setBusy('')
+        }
+      }
       const saveProxy = async (value) => {
         setBusy('proxy')
         try {
@@ -174,10 +214,10 @@ window.__ModuleLoader__.load({
           setBusy('')
         }
       }
-      return { data, busy, action, load, login, exportAccount, importBundle, exportState, importStateText, saveProxy }
+      return { data, busy, action, load, login, addAccount, removeAccount, exportAccount, importBundle, exportState, importStateText, saveProxy }
     }
 
-    function AccountCard({ account, busy, onLogin, onExport }) {
+    function AccountCard({ account, busy, onLogin, onExport, onRemove }) {
       const days = typeof account.expiresInSeconds === 'number' ? Math.round(account.expiresInSeconds / 86400) : undefined
       return h('div', { style: cardStyle },
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
@@ -202,7 +242,75 @@ window.__ModuleLoader__.load({
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' } },
           button(busy === account.id ? '正在打开…' : account.authorized ? '重新登录' : '登录', () => onLogin(account.id), !account.authorized),
           account.authorized ? button(busy === `export:${account.id}` ? '导出中…' : '导出登录', () => onExport(account.id)) : null,
+          busy === `remove:${account.id}` ? note('移除中…') : button('移除', () => {
+            const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
+              ? window.confirm(`移除账号 ${account.id}？会清除本机令牌并从插件配置里删除。`)
+              : false
+            if (ok) onRemove(account.id)
+          }),
         ),
+      )
+    }
+
+    function AddAccountBox({ onAdd, busy }) {
+      const idRef = React.useRef(null)
+      const labelRef = React.useRef(null)
+      const [message, setMessage] = React.useState('')
+      const submit = async () => {
+        const id = idRef.current ? String(idRef.current.value || '').trim() : ''
+        if (!id) {
+          setMessage('先填一个账号 id，例如 c。')
+          return
+        }
+        setMessage('添加中…')
+        const label = labelRef.current ? String(labelRef.current.value || '').trim() : ''
+        const ok = await onAdd(id, label)
+        if (ok && idRef.current) idRef.current.value = ''
+        if (ok && labelRef.current) labelRef.current.value = ''
+        setMessage(ok ? '' : '添加失败，看上面的提示。')
+      }
+      return h('div', {
+        style: {
+          border: '1px dashed var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+          borderRadius: '10px',
+          padding: '10px 12px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        },
+      },
+        h('div', { style: { fontSize: '12px', fontWeight: 600 } }, '新增账号'),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' } },
+          h('input', {
+            ref: idRef,
+            placeholder: '账号 id，如 c',
+            style: {
+              fontSize: '11px',
+              padding: '4px 8px',
+              borderRadius: '6px',
+              border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+              background: 'transparent',
+              color: 'inherit',
+              width: '130px',
+            },
+          }),
+          h('input', {
+            ref: labelRef,
+            placeholder: '显示名（可留空）',
+            style: {
+              fontSize: '11px',
+              padding: '4px 8px',
+              borderRadius: '6px',
+              border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,.3))',
+              background: 'transparent',
+              color: 'inherit',
+              width: '170px',
+            },
+          }),
+          button(busy === 'add' ? '添加中…' : '添加账号', submit, true),
+        ),
+        h('div', { style: { fontSize: '11px', opacity: 0.6 } }, '加好后点那张卡片上的「登录」，仪表里授权对应账号。'),
+        message ? note(message) : null,
       )
     }
 
@@ -302,7 +410,7 @@ window.__ModuleLoader__.load({
     }
 
     function Panel() {
-      const { data, busy, action, load, login, exportAccount, importBundle, exportState, importStateText, saveProxy } = useStatus()
+      const { data, busy, action, load, login, addAccount, removeAccount, exportAccount, importBundle, exportState, importStateText, saveProxy } = useStatus()
       const [proxyDraft, setProxyDraft] = React.useState(null)
       const shownProxy = proxyDraft ?? data.proxy ?? ''
       return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 0 12px' } },
@@ -335,15 +443,23 @@ window.__ModuleLoader__.load({
         data.error ? h('div', { style: { fontSize: '12px', color: 'var(--dsw-alias-text-danger, #e03131)' } }, data.error) : null,
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px' } },
           data.accounts.length === 0 && !data.loading
-            ? h('div', { style: { fontSize: '12px', opacity: 0.6 } }, '还没有配置账号。用 lovart_add_account 添加。')
+            ? h('div', { style: { fontSize: '12px', opacity: 0.6 } }, '还没有配置账号，在下面「新增账号」里加一个再登录。')
             : data.accounts.map((account) => h(AccountCard, {
               key: account.id,
               account,
               busy,
               onLogin: login,
               onExport: exportAccount,
+              onRemove: removeAccount,
             })),
         ),
+        h(AddAccountBox, { onAdd: addAccount, busy }),
+        action && action.kind === 'add'
+          ? note(`已新增账号 ${action.id}（${action.label}）${action.saved ? '，并写入插件配置' : '，仅本次会话有效'}。点上面的「登录」去授权。`)
+          : null,
+        action && action.kind === 'remove'
+          ? note(`已移除账号 ${action.id}${action.saved ? '，配置已更新' : ''}，本机令牌已清除。`)
+          : null,
         action && action.kind === 'proxy'
           ? note(action.proxy ? `代理已设为 ${action.proxy}，所有 Lovart 请求将走它。` : '代理已清除，改为直连。')
           : null,
