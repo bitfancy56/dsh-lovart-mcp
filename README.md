@@ -57,6 +57,20 @@ dsh plugin install dsh-lovart-mcp
 
 生成是异步的：`lovart_generate` 只负责提交，返回 `task_ids`。要产物就再调 `lovart_task(task_ids: "...", wait: "true")`，它会轮询到完成，并把最终的图片或视频 URL 直接给你。传 `project_id` 可以把结果放进已有项目。
 
+## 费用
+
+生成前先 `lovart_quote`：已知价格直接给数字，未公开的会要求确认。下面这些是本机实测过的：
+
+| 项目 | 积分 |
+| --- | --- |
+| Nano Banana 2 1K 图（Relax 通道） | 0 |
+| GPT Image 2 2048×2048 | 12 |
+| Seedance 2.0 5 秒 720p | 90 |
+| Seedance 2.0 5 秒 1080p | 250 |
+| 放大 / 矢量化 / 分层 / 改图 | 4 / 9 / 5 / 17 |
+
+按 Pro 月付折算，1 积分约 $0.0082。其他模型的价格 Lovart 没有公开，插件会在花分前把估算和「需要确认」一起给你。
+
 ## 模型与能力
 
 面板底部有一块「模型与能力」：能力按生成、编辑、素材、项目、任务、模型目录、账户、评估分组，模型按厂商（openai、vertex、seedance……）分组。
