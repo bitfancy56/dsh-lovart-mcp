@@ -17,7 +17,7 @@ dsh plugin install dsh-lovart-mcp
 3. 浏览器会打开 Lovart 授权页，选择你的账号并点「允许」。
 4. 回到对话就能用了。
 
-需要再加账号时，在面板或对话里说「加一个 lovart-b」，然后用另一个 Lovart 号重复上面的登录。
+需要再加账号时，在面板的「新增账号」里填一个 id（例如 `c`）点 **添加账号**，再点新卡片上的 **登录**，用另一个 Lovart 号重复上面的授权。不用的号在卡片上点 **移除** 即可（会清掉本机令牌）。
 
 ## 使用
 
@@ -31,7 +31,7 @@ dsh plugin install dsh-lovart-mcp
 | 改图、放大、抠图、分层、上传、查任务、管项目 | `lovart_tool` |
 | 看账号状态与余额 | 面板，或 `lovart_status` |
 | 看项目、模型权限、任务与素材记录 | `lovart_account` |
-| 添加 / 移除账号 | `lovart_add_account` / `lovart_remove_account` |
+| 添加 / 移除账号 | 面板的「新增账号」与卡片上的「移除」，或 `lovart_add_account` / `lovart_remove_account` |
 | 设置代理 | `lovart_set_proxy` |
 | 导出 / 导入登录 | 面板按钮，或 `lovart_export_credential` / `lovart_import_credential` |
 | 导出 / 导入任务与素材记录 | 面板按钮，或 `lovart_export_state` / `lovart_import_state` |
